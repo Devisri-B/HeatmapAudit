@@ -24,8 +24,8 @@ keywords = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Devisri-B/MedSeg-Explainable-Equitable-Medical-Segmentation-Pipeline"
-Repository = "https://github.com/Devisri-B/MedSeg-Explainable-Equitable-Medical-Segmentation-Pipeline"
+Homepage = "https://github.com/Devisri-B/HeatmapAudit"
+Repository = "https://github.com/Devisri-B/HeatmapAudit"
 
 dependencies = [
   "torch>=2.4",

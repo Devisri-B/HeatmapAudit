@@ -1,4 +1,4 @@
-"""Build the Explanation Audit Explorer: a single-file interactive page (no server needed).
+"""Build the HeatmapAudit Explorer: a single-file interactive page (no server needed).
 
 It links four views of the explanation audit:
   * filters   stain brightness and tissue type (bar = segmentation quality of that group)

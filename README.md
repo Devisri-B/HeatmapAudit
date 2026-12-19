@@ -3,7 +3,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch 2.4+](https://img.shields.io/badge/PyTorch-2.4+-EE4C2C.svg)](https://pytorch.org/)
 [![Git LFS Checkpoints](https://img.shields.io/badge/checkpoints-Git%20LFS-brightgreen.svg)](checkpoints/)
-[![Interactive Explorer](https://img.shields.io/badge/interactive-explorer-orange.svg)](https://devisri-b.github.io/MedSeg-Explainable-Equitable-Medical-Segmentation-Pipeline/)
+[![Interactive Explorer](https://img.shields.io/badge/interactive-explorer-orange.svg)](https://devisri-b.github.io/HeatmapAudit/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 This repository contains the complete implementation, trained model checkpoints, per-image audit data, reproduction scripts, and interactive visual analytics explorer for the following work:
@@ -13,9 +13,9 @@ This repository contains the complete implementation, trained model checkpoints,
 
 ### Interactive Visual Analytics Explorer
 
-**[Open the live explorer →](https://devisri-b.github.io/MedSeg-Explainable-Equitable-Medical-Segmentation-Pipeline/)**
+**[Open the live explorer →](https://devisri-b.github.io/HeatmapAudit/)**
 
-A browser-based tool for testing the 's claims on real images. For each of the 659 PanNuke tissue images in Study A (the tuned U-Net++ / ResNet-50 model) you can see whether the heatmap shows anything beyond what the model already predicted, and whether it gives any warning when the segmentation fails.
+A browser-based tool for testing the paper's claims on real images. For each of the 659 PanNuke tissue images in Study A (the tuned U-Net++ / ResNet-50 model) you can see whether the heatmap shows anything beyond what the model already predicted, and whether it gives any warning when the segmentation fails.
 
 - **Explore:** plot segmentation accuracy (Dice) against any explanation measure, filter by tissue and stain brightness, zoom and pan, and click any dot to see its heatmaps next to the ground truth and prediction.
 - **Copy detector:** shows which heatmap methods merely redraw the model's own prediction score. Decoder Grad-CAM does this for 99% of images.
@@ -87,7 +87,7 @@ Full tables with confidence intervals (deletion gain, failure detection, stain s
 
 ## Installation & Quickstart
 
-*You do not need to install anything to browse the results: the [live explorer](https://devisri-b.github.io/MedSeg-Explainable-Equitable-Medical-Segmentation-Pipeline/) runs in the browser. Install only to re-run the audits.*
+*You do not need to install anything to browse the results: the [live explorer](https://devisri-b.github.io/HeatmapAudit/) runs in the browser. Install only to re-run the audits.*
 
 ### Prerequisites
 - Python 3.10 or newer
@@ -98,8 +98,8 @@ Full tables with confidence intervals (deletion gain, failure detection, stain s
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/Devisri-B/MedSeg-Explainable-Equitable-Medical-Segmentation-Pipeline.git
-cd MedSeg-Explainable-Equitable-Medical-Segmentation-Pipeline
+git clone https://github.com/Devisri-B/HeatmapAudit.git
+cd HeatmapAudit
 
 # 2. Pull the trained model checkpoints via Git LFS
 git lfs install
@@ -203,7 +203,7 @@ Every single measured data point is saved under [`results/`](results/README.md) 
 - **Per-Image Rows:** One row per audited tile with localization, deletion curves, stability, and correlation scores (`rows.csv`, `rows_lrp.csv`, `rows_dark.csv`, `rows_monuseg.csv`).
 - **Statistical Summaries:** Per-tissue and per-stain metrics in `results/pannuke_resnet50/xai_audit/analysis/`.
 - **Cross-Study Replication:** Multi-study synthesis in `results/replication/replication.json`.
-- **Interactive Explorer:** the [live explorer](https://devisri-b.github.io/MedSeg-Explainable-Equitable-Medical-Segmentation-Pipeline/) is the same page as the standalone HTML file `results/pannuke_resnet50/xai_audit/explorer.html`, which also opens offline.
+- **Interactive Explorer:** the [live explorer](https://devisri-b.github.io/HeatmapAudit/) is the same page as the standalone HTML file `results/pannuke_resnet50/xai_audit/explorer.html`, which also opens offline.
 
 ---
 

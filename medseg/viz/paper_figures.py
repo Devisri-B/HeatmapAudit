@@ -220,7 +220,7 @@ def summary(out: Path, rep: dict, run: str = "outputs/pannuke_resnet50", index: 
         ax.text(fx + 0.6, y + fh - 0.31, head, fontsize=9.8, weight="bold", color=ink, va="center")
         ax.text(fx + 0.18, y + fh - 0.58, textwrap.fill(body, 62), fontsize=8.5, color=ink, va="top", linespacing=1.35)
     ax.text(0.35, 0.78, "Code, results, checkpoints and an interactive explorer:\n"
-            "github.com/Devisri-B/MedSeg-Explainable-Equitable-Medical-Segmentation-Pipeline",
+            "github.com/Devisri-B/HeatmapAudit",
             fontsize=8.2, color=accent, va="center", linespacing=1.45)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=200)
