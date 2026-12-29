@@ -1,4 +1,6 @@
-# Heatmaps That Redraw the Prediction
+# HeatmapAudit
+
+**Heatmaps That Redraw the Prediction: a control-based audit of attribution maps for nucleus segmentation**
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch 2.4+](https://img.shields.io/badge/PyTorch-2.4+-EE4C2C.svg)](https://pytorch.org/)
@@ -9,7 +11,8 @@
 This repository contains the complete implementation, trained model checkpoints, per-image audit data, reproduction scripts, and interactive visual analytics explorer for the following work:
 
 > **Heatmaps That Redraw the Prediction: A Control-Based Audit of Attribution Maps for Nucleus Segmentation in Histopathology**  
-> Devi Sri Bandaru and Deepshikha Bhati (Kent State University, 2026)  
+> Devi Sri Bandaru and Deepshikha Bhati (Kent State University)  
+> Accepted at IS&T Electronic Imaging 2027, Visualization and Data Analysis (VDA)  
 
 ### Interactive Visual Analytics Explorer
 
@@ -17,10 +20,10 @@ This repository contains the complete implementation, trained model checkpoints,
 
 A browser-based tool for testing the paper's claims on real images. For each of the 659 PanNuke tissue images in Study A (the tuned U-Net++ / ResNet-50 model) you can see whether the heatmap shows anything beyond what the model already predicted, and whether it gives any warning when the segmentation fails.
 
-- **Explore:** plot segmentation accuracy (Dice) against any explanation measure, filter by tissue and stain brightness, zoom and pan, and click any dot to see its heatmaps next to the ground truth and prediction.
+- **Explore:** plot segmentation accuracy (Dice) against any explanation measure, filter by tissue and stain brightness, zoom and pan, and click any dot to see its heatmaps next to the ground truth, the prediction and the control. When a filter is active, a note under the scorecard compares the region size of the selection with all images, because region size alone can create a gap between groups.
 - **Copy detector:** shows which heatmap methods merely redraw the model's own prediction score. Decoder Grad-CAM does this for 99% of images.
 - **Failure triage:** simulates flagging bad segmentations (Dice < 0.5) from explanation measures, with a ranking-quality score (AUROC) and a chart of how many failures you catch for a given review budget.
-- **Reliability atlas:** a tissue-by-measure grid showing where an explanation measure tracks segmentation quality and where it doesn't.
+- **Reliability atlas:** a tissue-by-measure grid showing where an explanation measure tracks segmentation quality and where it doesn't. A side note names the measures that differ between tissues by more than chance.
 
 **Coverage:** the explorer shows **Study A only**: 659 of the 3,180 audited images (see [the four studies](#experimental-setup-the-four-studies)). Every image carries its own set of heatmap pictures, and the page has to stay a single file that opens offline. Studies B, C and D (the weaker FPN and U-Net models and the external MoNuSeg data) are available as per-image CSVs in [`results/`](results/README.md).
 
@@ -28,13 +31,13 @@ A browser-based tool for testing the paper's claims on real images. For each of 
 
 ![Attribution maps for three PanNuke images](assets/heatmap_audit_examples.jpg)
 
-*Figure 1: Attribution maps from Model A (U-Net++ / ResNet-50) for a bright-stain tile (top), a dark-stain tile (middle), and a segmentation failure case (bottom, Dice < 0.5). For each map: **Δ** denotes deletion gain over random pixels inside the explained nucleus region (positive = informative; negative = worse than random chance), and **r** denotes Spearman rank correlation with the model's raw class-score control map (1.00 = identical copy). Cyan contours outline the explained nucleus region. Maps are clipped at their 99th percentile for display. Decoder Seg-Grad-CAM acts as a near-perfect copy of the prediction score ($r = 1.00$), including on the failure case where it highlights misclassified nuclei with high confidence and gives no sign that the segmentation is incorrect.*
+*Figure 1: Attribution maps from Model A (U-Net++ / ResNet-50) for a bright-stain tile (top), a dark-stain tile (middle), and a segmentation failure case (bottom, Dice < 0.5). For each map: **Δ** denotes deletion gain over random pixels inside the explained nucleus region (positive = better than random pixels in the region; negative = worse), and **r** denotes Spearman rank correlation with the model's raw class-score control map (1.00 = identical copy). Cyan contours outline the explained nucleus region. Maps are clipped at their 99th percentile for display. Decoder Seg-Grad-CAM acts as a near-perfect copy of the prediction score ($r = 1.00$), including on the failure case where it highlights misclassified nuclei with high confidence and gives no sign that the segmentation is incorrect.*
 
 ---
 
 ## What We Ask
 
-Attribution heatmaps are often read as "the bright pixels are why the model drew what it drew", but are rarely tested. We compare each map with a **gradient-free control** built from the network's own class-score map. If a gradient-based map ranks pixels no better than this control, it is copying the prediction. We audit six attribution configurations across 3,180 image-level evaluations (three architectures, four folds, PanNuke and external MoNuSeg), and ask whether the maps reflect the computation, whether their quality is uniform across tissue and stain, and whether they can warn of a failed segmentation.
+Attribution heatmaps are often read as "the bright pixels are why the model drew what it drew", but are rarely tested. We compare each map with a **gradient-free control** built from the network's own class-score map. If a gradient-based map ranks pixels no better than this control, it is copying the prediction. We audit six attribution configurations across 3,180 image-level evaluations (three architectures, three PanNuke folds and the external MoNuSeg dataset), and ask whether the maps reflect the computation, whether their quality is uniform across tissue and stain, and whether they can warn of a failed segmentation.
 
 ---
 
@@ -68,12 +71,14 @@ We evaluate four distinct experimental studies to ensure findings are not quirks
 
 ## Key Findings
 
-1. **Decoder maps redraw the prediction.** Decoder Seg-Grad-CAM correlates 0.95 to 0.99 with the score-map control in every study (A: 0.991) and gains no more than the control.
-2. **Looking deeper does not help.** Encoder-level maps and LRP rank pixels worse than random inside the explained region in all four studies (deletion gain −0.06 to −0.38), although they look localized.
-3. **Stability masks a stain effect.** Decoder maps look more stable in dark-stained images (pooled p < 10⁻²⁰) while Dice does not differ. Part of this is copying; the effect survives adjustment in three of four studies.
-4. **Failure detection depends on the model.** On the tuned model (A), explanation signals add nothing to predictive uncertainty (AUROC 0.872 → 0.862). On the weaker models (B, D) they help modestly (+0.034, +0.014).
+1. **Decoder maps redraw the prediction.** Decoder Seg-Grad-CAM correlates 0.95 to 0.99 with the score-map control in every study (A: 0.991), and its deletion gain stays within 0.013 of the control's. This follows from the architecture: the segmentation head is a single convolution on the last decoder block, so the class activation map is approximately the class score.
+2. **Looking deeper does not help.** Encoder-level maps and LRP rank pixels worse than random pixels inside the explained region in all four studies (deletion gain −0.06 to −0.38). In the PanNuke studies LRP looks localized, yet it also falls below fully random deletion.
+3. **Region size explains part of the stain gap.** Decoder maps are more stable in dark-stained images (pooled p < 10⁻²⁰) while Dice shows no consistent difference. Dark tiles also contain larger predicted regions, and larger regions give more stable maps. After adjusting for copying and region size, the gap remains in Studies B and C but not in A and D.
+4. **LRP changes with stain in every study.** Its agreement with the score map is positive in bright tiles (0.40 to 0.68) and negative in dark ones (−0.26 to −0.63), also after adjusting for region size.
+5. **Failure detection depends on the model.** On the tuned model (A), explanation signals add nothing to predictive uncertainty (AUROC 0.872 → 0.863). On the weaker models (B, D) they help modestly (+0.034, +0.014).
+6. **Few tissue differences are more than chance.** In Study A, only three of twelve signals have a correlation with Dice that varies across the 19 tissues by more than sampling error (Cochran's Q, Bonferroni-corrected).
 
-Full tables with confidence intervals (deletion gain, failure detection, stain stability) are in [`docs/EXPLANATION_AUDIT.md`](docs/EXPLANATION_AUDIT.md#results) and the manuscript.
+Full tables with confidence intervals (deletion gain, failure detection, stain stability, region size) are in [`docs/EXPLANATION_AUDIT.md`](docs/EXPLANATION_AUDIT.md#results) and the manuscript.
 
 ### Encoder Depth Sweep
 
@@ -81,7 +86,7 @@ Full tables with confidence intervals (deletion gain, failure detection, stain s
   <img src="assets/depth_sweep.png" width="460" alt="Encoder depth sweep">
 </p>
 
-*Depth sweep on Model A (100 images, 95% bootstrap intervals): Every encoder stage ranks pixels worse than random chance ($\Delta < 0$). Only the decoder is above zero, and there the attribution map is a near-copy of the model's raw class-score map ($r \approx 0.99$). The shaded region indicates the quadrant a genuinely informative, non-copying attribution map would need to occupy.*
+*Depth sweep on Model A (100 images, 95% bootstrap intervals): Every encoder stage ranks pixels worse than random pixels in the region ($\Delta < 0$). Only the decoder is above zero, where Seg-Grad-CAM is a near-copy of the model's class-score map ($r \approx 0.99$) and the HiResCAM-style map is that score map restricted to the explained region ($r \approx 0.77$). The shaded region indicates the quadrant a genuinely informative, non-copying attribution map would need to occupy.*
 
 ---
 
@@ -121,7 +126,7 @@ pytest -q tests
 | Dataset | Role in the Study | Acquisition |
 |:---|:---|:---|
 | **[PanNuke](https://arxiv.org/abs/2003.10778)** | Model training and Studies A, B, D (folds 1–3, 19 tissues, 5 nucleus classes) | `python scripts/download_data.py --root data/pannuke` |
-| **[MoNuSeg](https://monuseg.grand-challenge.org/)** | Study C external generalization test (30 whole-slide tiles from multiple centers) | Auto-prepared on first `--dataset monuseg` execution |
+| **[MoNuSeg](https://monuseg.grand-challenge.org/)** | Study C external generalization test (51 images of 1000×1000 pixels at 40×, cut into 256×256 tiles; 200 tiles audited) | Auto-prepared on first `--dataset monuseg` execution |
 
 *Both datasets are distributed under open non-commercial research licenses; please cite the respective authors.*
 
@@ -155,11 +160,13 @@ cp checkpoints/study_D_unet_resnet18_fold2.pth  outputs/pannuke_unet_r18_fold2/b
 ### 2. Execute the Attribution Audits (Studies A – D)
 
 ```bash
-# Study A: U-Net++ / ResNet-50 on PanNuke fold 3 (659 images)
+# Study A: U-Net++ / ResNet-50 on PanNuke fold 3 (659 images: 622 sampled per tissue + 37 extra dark-stain images)
 python -m medseg.explain.xai_audit --run outputs/pannuke_resnet50 --fold 3 --per-tissue 34 --lrp
+python -m medseg.explain.xai_audit --run outputs/pannuke_resnet50 --fold 3 --only-dark --exclude-csv rows.csv --lrp --out-name rows_dark.csv
 
-# Study B: FPN / ResNet-18 on PanNuke fold 1 (1,333 images)
+# Study B: FPN / ResNet-18 on PanNuke fold 1 (1,333 images after removing 23 that appear in both files)
 python -m medseg.explain.xai_audit --run outputs/pannuke_fpn_r18_fold1 --fold 1 --per-tissue 100 --lrp
+python -m medseg.explain.xai_audit --run outputs/pannuke_fpn_r18_fold1 --fold 1 --only-dark --lrp --out-name rows_dark.csv
 
 # Study C: Model A evaluated on MoNuSeg (200 images, foreground log-sum-exp)
 python -m medseg.explain.xai_audit --run outputs/pannuke_resnet50 --dataset monuseg --per-tissue 25 --lrp --out-name rows_monuseg.csv
@@ -196,7 +203,7 @@ python -m medseg.explain.xai_confounds --root results --out results/replication
 # Apply template changes to the explorer page using the data already inside it (no checkpoint or dataset needed)
 python -m medseg.viz.explorer --run results/pannuke_resnet50 --refresh
 
-# Regenerate  Figure 1 (attribution panels across bright, dark, and failure cases)
+# Regenerate Figure 1 (attribution panels across bright, dark, and failure cases)
 python -m medseg.viz.paper_figures heatmaps --indices 2199,841,2165 --out assets/heatmap_audit_examples.jpg
 ```
 
@@ -209,6 +216,7 @@ Every single measured data point is saved under [`results/`](results/README.md) 
 - **Per-Image Rows:** One row per audited tile with localization, deletion curves, stability, and correlation scores (`rows.csv`, `rows_lrp.csv`, `rows_dark.csv`, `rows_monuseg.csv`).
 - **Statistical Summaries:** Per-tissue and per-stain metrics in `results/pannuke_resnet50/xai_audit/analysis/`.
 - **Cross-Study Replication:** Multi-study synthesis in `results/replication/replication.json`.
+- **Region-Size, Stain and Tissue Checks:** `secondary_measures.csv`, `stain_confounds.json` and `tissue_heterogeneity.csv` in `results/replication/`.
 - **Interactive Explorer:** the [live explorer](https://devisri-b.github.io/HeatmapAudit/) is the same page as the standalone HTML file `results/pannuke_resnet50/xai_audit/explorer.html`, which also opens offline.
 
 ---
@@ -219,7 +227,7 @@ The audit is built on a segmentation pipeline that is included so the studies ca
 
 | Module | Implementation | Description |
 |:---|:---|:---|
-| **Attribution and audit** | [`medseg/explain/`](medseg/explain) | Seg-Grad-CAM, HiResCAM-style, Gradient × Input, LRP, the score-map control, deletion and stability metrics, analysis, depth sweep, LRP ablation, and cross-study replication |
+| **Attribution and audit** | [`medseg/explain/`](medseg/explain) | Seg-Grad-CAM, HiResCAM-style, Gradient × Input, LRP, the score-map control, deletion and stability metrics, analysis, depth sweep, LRP ablation, cross-study replication, and region-size and tissue checks |
 | **Segmentation models** | [`medseg/models/`](medseg/models) | U-Net++, FPN, U-Net with ResNet encoders and a MiniUNet fallback |
 | **Training** | [`medseg/losses.py`](medseg/losses.py), [`medseg/train.py`](medseg/train.py) | Combined Focal-Tversky loss, square-root class re-weighting, HED stain augmentation, test-time augmentation |
 | **Evaluation** | [`medseg/metrics.py`](medseg/metrics.py), [`medseg/evaluate.py`](medseg/evaluate.py) | Per-class Dice and IoU, confusion matrices |
@@ -250,7 +258,7 @@ The audit is built on a segmentation pipeline that is included so the studies ca
 ├── scripts/                    # Data download helper
 ├── tests/                      # Automated unit and integration tests
 ├── pyproject.toml              # Build specifications and dependencies
-├── requirements.txt            # Pinned environment requirements
+├── requirements.txt            # Minimum package versions
 └── LICENSE                     # MIT License
 ```
 
@@ -259,12 +267,27 @@ The audit is built on a segmentation pipeline that is included so the studies ca
 ## Scientific Scope & Limitations
 
 The study has these limits:
-1. **Histopathology Modality:** Experiments evaluate nuclear instance/semantic segmentation in H&E-stained tiles from PanNuke and MoNuSeg. Findings should not be extrapolated to whole-slide multi-organ CT or MRI without explicit testing.
+1. **Histopathology Modality:** Experiments evaluate semantic nucleus segmentation in H&E-stained tiles from PanNuke and MoNuSeg. Findings should not be extrapolated to whole-slide multi-organ CT or MRI without explicit testing.
 2. **Model Diversity:** Models B and D were deliberately trained for 3 and 4 epochs to act as audit subjects of differing capability (foreground Dice ~0.50); findings on them characterize weaker models rather than tuned segmenters.
 3. **LRP Relevance Conservation:** Under our segmentation setup, total input relevance varies between $-14\%$ and $+16\%$ of the explained logit score. LRP maps should be interpreted as localized sensitivity indicators rather than strict mathematical conservation decompositions.
 4. **Deletion Protocols:** Pixel deletion substitutes uninformative ImageNet mean color into masked locations. While standard in XAI literature, synthetic pixel filling alters image statistics; this motivates our comparison against region-restricted random baselines.
 5. **Observational Staining Proxy:** Stain brightness serves as an observational proxy for laboratory, scanner, and protocol differences, rather than a direct physical measurement.
-6. **Sensitivity vs. Causation:** Saliency maps quantify mathematical model sensitivity, not histological causation in tissue pathology.
+6. **Region Size and Stain:** Dark tiles also contain larger predicted regions. Adjusting for region size separates the two only partly, because they are associated in these samples.
+7. **Sensitivity vs. Causation:** Saliency maps quantify mathematical model sensitivity, not histological causation in tissue pathology.
+
+---
+
+## Citation
+
+```bibtex
+@inproceedings{bandaru2027heatmaps,
+  title     = {Heatmaps That Redraw the Prediction: A Control-Based Audit of Attribution Maps for Nucleus Segmentation in Histopathology},
+  author    = {Bandaru, Devi Sri and Bhati, Deepshikha},
+  booktitle = {IS\&T International Symposium on Electronic Imaging, Visualization and Data Analysis},
+  year      = {2027},
+  note      = {Accepted}
+}
+```
 
 ---
 

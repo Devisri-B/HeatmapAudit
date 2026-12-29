@@ -155,7 +155,8 @@ map, HiResCAM decoder vs score map, Grad-CAM vs HiResCAM). Uncertainty and predi
 
 Depth sweep (model A, 100 images, deletion gain / agreement with the score map): Seg-Grad-CAM at encoder
 stages 1 to 4 has gain -0.18, -0.17, -0.15, -0.35 and agreement 0.10, 0.19, 0.41, 0.14; at the
-decoder gain +0.036 and agreement 0.99. No depth gives a map that is both informative and not a copy.
+decoder gain +0.036 and agreement 0.99. No encoder stage has a positive gain. The HiResCAM-style decoder map
+(gain +0.029, agreement 0.77) is the score map restricted to the explained region, not independent evidence.
 
 LRP rule ablation (model A, 60 images): epsilon-plus-flat, epsilon-plus and epsilon-gamma-box give
 deletion gains of -0.34, -0.31 and -0.19. The sign does not depend on the rule.
