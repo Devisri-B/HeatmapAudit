@@ -36,3 +36,6 @@ env/
 
 # Staged Space builds
 /build/
+
+# Page body written next to explorer.html
+explorer_body.html

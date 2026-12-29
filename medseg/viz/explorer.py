@@ -125,7 +125,8 @@ def build(run: str, data_root: str = "data/pannuke", per_tissue: int = 6) -> Pat
         i = int(r["index"])
         v = {k: (None if pd.isna(r.get(k, np.nan)) else round(float(r[k]), 4)) for k in keys if k in df.columns}
         img = composite(attr, lrp, images[i], sem[i], cfg.data.num_classes) if i in chosen else None
-        rows.append({"i": i, "t": r["tissue"], "b": r["brightness"], "d": round(float(r["dice_c"]), 4), "v": v, "img": img})
+        rows.append({"i": i, "t": r["tissue"], "b": r["brightness"], "d": round(float(r["dice_c"]), 4),
+                     "a": round(float(r["region_frac"]), 4), "v": v, "img": img})
     attr.remove()
     data = {
         "rows": rows, "fail_threshold": FAIL_THRESHOLD, "default_x": "entropy_region",
@@ -138,8 +139,13 @@ def build(run: str, data_root: str = "data/pannuke", per_tissue: int = 6) -> Pat
         "footer": ("Research prototype on a public dataset, not a medical device. Failure means the Dice of the explained class is below "
                    f"{FAIL_THRESHOLD}. Explanations are computed for the most common predicted nucleus class in each image."),
     }
+    return write_page(data, run_dir / "xai_audit")
+
+
+def write_page(data: dict, out_dir: Path) -> Path:
+    """Put the data into the template and write the standalone page and the page body."""
+    rows = data["rows"]
     body = (Path(__file__).parent / "explorer_template.html").read_text().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
-    out_dir = run_dir / "xai_audit"
     (out_dir / "explorer_body.html").write_text(body)
     (out_dir / "explorer.html").write_text(
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
@@ -149,13 +155,36 @@ def build(run: str, data_root: str = "data/pannuke", per_tissue: int = 6) -> Pat
     return out_dir / "explorer.html"
 
 
+def refresh(run: str) -> Path:
+    """Rebuild the page with the current template from the data already embedded in explorer.html.
+
+    Needs no checkpoint, dataset or GPU: pictures and signals are reused, and the region size of
+    each image is read from the saved audit rows next to the page.
+    """
+    from medseg.explain.xai_replication import STUDIES, load_study
+
+    out_dir = Path(run) / "xai_audit"
+    html = (out_dir / "explorer.html").read_text()
+    marker = "const DATA = "
+    data, _ = json.JSONDecoder().raw_decode(html[html.index(marker) + len(marker):])
+    size = load_study(dict(STUDIES["A"], run=run)).set_index("index")["region_frac"]
+    for r in data["rows"]:
+        r["a"] = round(float(size[r["i"]]), 4)
+    return write_page(data, out_dir)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
     ap.add_argument("--data-root", default="data/pannuke")
     ap.add_argument("--per-tissue", type=int, default=6)
+    ap.add_argument("--refresh", action="store_true",
+                    help="reuse the pictures and signals in the existing explorer.html and only apply the current template")
     a = ap.parse_args()
-    build(a.run, a.data_root, a.per_tissue)
+    if a.refresh:
+        refresh(a.run)
+    else:
+        build(a.run, a.data_root, a.per_tissue)
 
 
 if __name__ == "__main__":

@@ -219,6 +219,7 @@ table.sc.h td { padding: 5px 6px; }
     <div class="panel">
       <h2>Method scorecard (filtered images)</h2>
       <div id="score"></div>
+      <p class="note" id="sizenote" hidden></p>
     </div>
   </section>
 
@@ -310,7 +311,7 @@ const SIGNAL_GROUPS = [
 ];
 const stabText = (m) => `Does the ${m} keep its pixel ranking after a small stain shift? 1 means the map is unchanged.`;
 const copyText = (m) => `Agreement of the ${m} with the model's own score map, the control. At 0.95 or more the map is a copy of the prediction.`;
-const delText = (m) => `Hide the top pixels of the ${m} and see how fast the model's score falls, versus random pixels in the same region. Positive: informative. Negative: worse than random.`;
+const delText = (m) => `Hide the top pixels of the ${m} and see how fast the model's score falls, versus random pixels in the same region. Positive: informative. Negative: worse than random. When the region is small, background pixels also affect it.`;
 const EXPLAIN = {
   "entropy_region": "How unsure the model is inside the region it predicted. Needs no ground truth. More uncertainty usually goes with a worse segmentation.",
   "stain_pred_dice": "Overlap between the prediction before and after a small stain-colour shift. High means the segmentation holds steady; low means it changes.",
@@ -464,6 +465,19 @@ function drawScore(rows) {
     }).join("") + "</tr>";
   });
   $("score").innerHTML = h + "</tbody></table>";
+  drawSizeNote(rows);
+}
+
+/* Region size is a confounder: groups with larger predicted regions have more stable maps. Shown whenever a filter is active. */
+const median = (a) => { const b = a.filter(present).sort((p, q) => p - q), n = b.length; return n ? (b[(n - 1) >> 1] + b[n >> 1]) / 2 : NaN; };
+function drawSizeNote(rows) {
+  const here = median(rows.map((r) => r.a)), all = median(DATA.rows.map((r) => r.a));
+  const box = $("sizenote");
+  box.hidden = rows.length === DATA.rows.length || Number.isNaN(here);
+  if (box.hidden) return;
+  const pc = (v) => `${Math.round(100 * v)}%`;
+  box.innerHTML = `<span class="ln"><b>Region size.</b> The explained region covers a median of <b>${pc(here)}</b> of the tile in this selection, against <b>${pc(all)}</b> over all images.</span>` +
+    `<span class="ln tip">Stability and deletion gain both change with region size, so a gap between two groups can come from size alone.</span>`;
 }
 
 function drawCase() {
@@ -611,6 +625,26 @@ function drawTriage(rows) {
     `<span style="color:var(--muted)">Few failures (${mine.F}) make this noisy. Signal direction is read from all ${DATA.rows.length} images, so results are slightly optimistic.</span>`;
 }
 
+/* Does the signal-Dice correlation vary across tissues by more than sampling error?
+   Cochran's Q on Fisher-transformed Spearman correlations; same test as medseg/explain/xai_confounds.py. */
+function chi2sf(x, k) {   // upper tail of the chi-square distribution, integer k
+  const a = k / 2, h = x / 2; if (h <= 0) return 1;
+  let lg = k % 2 ? Math.log(Math.sqrt(Math.PI)) : 0; for (let i = k % 2 ? 0.5 : 1; i < a + 1; i++) lg += Math.log(i);   // log Gamma(a + 1)
+  let term = 1, sum = 1; for (let n = 1; n < 1000 && term > sum * 1e-15; n++) { term *= h / (a + n); sum += term; }
+  return Math.max(0, 1 - Math.exp(a * Math.log(h) - h - lg) * sum);
+}
+function tissueQ(rows, tissues, key) {
+  const z = [], w = [];
+  tissues.forEach((t) => {
+    const g = rows.filter((r) => r.t === t && present(r.v[key]));
+    const rho = g.length >= 12 ? spearman(g.map((r) => r.v[key]), g.map((r) => r.d)) : NaN;
+    if (!Number.isNaN(rho) && Math.abs(rho) < 1) { z.push(Math.atanh(rho)); w.push((g.length - 3) / 1.06); }
+  });
+  if (z.length < 2) return 1;
+  const sw = w.reduce((a, b) => a + b, 0), m = z.reduce((a, v, i) => a + v * w[i], 0) / sw;
+  return chi2sf(z.reduce((a, v, i) => a + w[i] * (v - m) ** 2, 0), z.length - 1);
+}
+
 function drawAtlas() {
   const sigs = DATA.signals, rowsAll = DATA.rows.filter((r) => state.bright.has(r.b));
   const tissues = [...new Set(DATA.rows.map((r) => r.t))].sort();
@@ -640,9 +674,11 @@ function drawAtlas() {
     const go = () => { state.tissue = c.dataset.t || null; state.x = c.dataset.k; state.view = null; $("xsel").value = state.x; showTab("explore"); draw(); $("plot").scrollIntoView({ behavior: "smooth", block: "center" }); };
     c.onclick = go; c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
   });
+  const varies = sigs.map((g) => ({ g, p: tissueQ(rowsAll, tissues, g.key) })).filter((e) => e.p < 0.05 / sigs.length).map((e) => sname(e.g.key));
   $("atlasnote").innerHTML = `<span class="ln">Each cell is the Spearman correlation between a signal and Dice within one tissue. Empty cells have fewer than 12 images.</span>` +
     `<span class="ln"><b>Indigo:</b> a higher signal goes with better segmentation. <b>Rose:</b> the reverse (expected for uncertainty). Darker means stronger.</span>` +
-    `<span class="ln tip">A signal that works overall can flip sign in one tissue. Click a cell to open it in the Explore tab.</span>`;
+    `<span class="ln"><b>More than chance?</b> With a few dozen images per tissue, single cells vary by chance. Signals whose correlation differs between tissues by more than that (Cochran's Q, corrected for ${sigs.length} signals): <b>${varies.length ? varies.join(", ") : "none in this selection"}</b>.</span>` +
+    `<span class="ln tip">Click a cell to open it in the Explore tab and check it point by point.</span>`;
 }
 
 function drawLab(rows) { drawCopy(rows); drawTriage(rows); drawAtlas(); }
