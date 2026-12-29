@@ -95,6 +95,11 @@ Each folder holds the model's training record and its audit rows:
 | `replication.json` | Per-study summary (copying, deletion gain, stability, failure detection) and the pooled dark-versus-bright test across studies |
 | `replication_methods.csv` | One row per study and method (4 studies × 7 methods = 28 rows) |
 | `fig4_replication.png` | Forest plot comparing the studies |
+| `secondary_measures.csv` | One row per study and method: deletion gain over fully random pixels, deletion gain over region-random pixels in images whose explained region covers at least 30% of the tile, and median localization enrichment |
+| `stain_confounds.json` | Dark-minus-bright differences per study: map stability (raw, adjusted for copying, adjusted for copying and region size) and LRP agreement with the control (raw, adjusted for region size) |
+| `tissue_heterogeneity.csv` | Study A, twelve signals: does the correlation with Dice vary across the 19 tissues by more than sampling error? (Cochran's Q) |
+
+The last three files come from `medseg/explain/xai_confounds.py`.
 
 ---
 
@@ -199,6 +204,12 @@ python -m medseg.explain.xai_analysis --run outputs/pannuke_resnet50
 
 # Side-by-side synthesis of all four studies
 python -m medseg.explain.xai_replication --out results/replication --studies A,B,C,D
+```
+
+The region-size and tissue checks read the saved rows in `results/` directly, so nothing has to be copied:
+
+```bash
+python -m medseg.explain.xai_confounds --root results --out results/replication
 ```
 
 Re-running the audits themselves, the depth sweep, the LRP ablation and the explorer build needs the model checkpoints and datasets. The commands are in the [main README](../README.md#reproducing-the-experiments).

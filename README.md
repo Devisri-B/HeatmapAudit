@@ -190,6 +190,9 @@ python -m medseg.explain.xai_analysis --run outputs/pannuke_resnet50
 # Replicate side-by-side multi-study synthesis (replication.json, replication_methods.csv)
 python -m medseg.explain.xai_replication --out outputs/replication --studies A,B,C,D
 
+# Check whether region size or sampling noise explains the findings (reads the saved rows in results/)
+python -m medseg.explain.xai_confounds --root results --out results/replication
+
 # Regenerate  Figure 1 (attribution panels across bright, dark, and failure cases)
 python -m medseg.viz.paper_figures heatmaps --indices 2199,841,2165 --out assets/heatmap_audit_examples.jpg
 ```

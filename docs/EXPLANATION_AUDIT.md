@@ -54,6 +54,7 @@ Extra checks, each a separate script:
 | `xai_depth_sweep.py` | At which depth of the network should a class-activation map be taken? (encoder stages 1 to 4 and decoder) |
 | `xai_lrp_ablation.py` | Do the conclusions about LRP depend on the LRP rule? (epsilon-plus-flat, epsilon-plus, epsilon-gamma-box) |
 | `xai_replication.py` | Do the findings repeat on another model, another test fold and another dataset? |
+| `xai_confounds.py` | Are the findings explained by the size of the explained region, or by sampling noise in small tissue groups? |
 
 ### Four studies
 
@@ -80,6 +81,7 @@ python -m medseg.explain.xai_depth_sweep  --run outputs/pannuke_resnet50 --n 100
 python -m medseg.explain.xai_lrp_ablation --run outputs/pannuke_resnet50 --n 60
 python -m medseg.explain.xai_analysis --run outputs/pannuke_resnet50
 python -m medseg.explain.xai_replication --out outputs/replication --studies A,B,C,D
+python -m medseg.explain.xai_confounds   --root results --out results/replication
 python -m medseg.viz.explorer         --run outputs/pannuke_resnet50
 pytest -q tests/test_xai_audit.py
 ```
@@ -118,6 +120,13 @@ What repeats in all four studies:
    adjusting for how closely the map copies the score map, the dark effect is +0.045 (A, 0.013 to
    0.078), +0.078 (B, 0.061 to 0.092), +0.090 (C, 0.036 to 0.162) and +0.020 (D, -0.029 to 0.067,
    not distinguishable from 0). So the stability gap survives the adjustment in three of four studies.
+   Region size is a second confounder: dark tiles contain larger predicted regions (median 38% of the
+   tile against 13% in A) and larger regions give more stable maps. Adjusting for copying and region
+   size leaves +0.061 (B, 0.035 to 0.086) and +0.085 (C, 0.013 to 0.193), but -0.002 (A, -0.044 to
+   0.041) and -0.006 (D, -0.059 to 0.043). In A and D the gap is accounted for by region size.
+4. **LRP agreement with the score map flips with stain** in every study: positive in bright tiles
+   (0.40, 0.68, 0.42, 0.44 in A to D), negative in dark ones (-0.36, -0.26, -0.63, -0.29). The
+   difference remains after adjusting for region size.
 
 What does not repeat:
 
@@ -134,6 +143,15 @@ What does not repeat:
 
   C has no images below Dice 0.5, so no test is possible. Explanation signals help on the two
   weaker models and not on the strongest one.
+
+Region size and the deletion gain: when the explained region is smaller than the deleted fraction, the
+region-random baseline removes all of it and the comparison depends on background pixels. In the 716
+images whose region covers at least 30% of the tile, the control and both decoder maps are below zero in
+A, B and C (-0.06 to -0.12) and slightly above it in D (0.03 to 0.04). LRP stays lowest in every study.
+
+Tissue differences (Study A, 28 to 42 images per tissue): only three of twelve signals have a correlation
+with Dice that varies across tissues by more than sampling error after Bonferroni correction (LRP vs score
+map, HiResCAM decoder vs score map, Grad-CAM vs HiResCAM). Uncertainty and prediction stability do not vary.
 
 Depth sweep (model A, 100 images, deletion gain / agreement with the score map): Seg-Grad-CAM at encoder
 stages 1 to 4 has gain -0.18, -0.17, -0.15, -0.35 and agreement 0.10, 0.19, 0.41, 0.14; at the

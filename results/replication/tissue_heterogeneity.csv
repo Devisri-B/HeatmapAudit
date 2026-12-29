@@ -1,0 +1,13 @@
+signal,rho_all,n_tissues,rho_min,tissue_min,rho_max,tissue_max,Q,p,p_bonferroni
+entropy_region,-0.6816,19,-0.8042,Head & Neck,-0.3898,Cervix,18.9954,0.3921,1.0
+stain_pred_dice,0.5251,19,0.2881,Breast,0.6919,Ovarian,11.7267,0.861,1.0
+stab_rho|hires@enc4,0.293,19,-0.1932,Pancreatic,0.4899,Ovarian,15.3051,0.6409,1.0
+stab_rho|cam@dec,0.2762,19,-0.0969,Pancreatic,0.5647,Head & Neck,25.0804,0.1227,1.0
+stab_rho|lrp,-0.0228,19,-0.3677,Colon,0.3704,Thyroid,23.9723,0.1559,1.0
+agree|cam-hires,0.3813,19,-0.2208,Lung,0.7677,Bladder,39.5152,0.0024,0.0291
+agree|cam-gxi,-0.0433,19,-0.3115,Breast,0.2103,Bile Duct,17.6936,0.476,1.0
+agree_logit|hires@dec,0.378,19,-0.2654,Lung,0.7577,Bladder,41.4235,0.0013,0.016
+agree_logit|lrp,0.0612,19,-0.4655,Stomach,0.5506,Thyroid,48.2582,0.0001,0.0017
+conc|hires@enc4,0.342,19,-0.1188,Pancreatic,0.6205,Head & Neck,29.5722,0.0418,0.5018
+del_gain_region|hires@enc4,0.109,19,-0.3523,Bile Duct,0.522,Lung,35.0497,0.0093,0.1118
+del_gain_region|lrp,-0.0087,19,-0.2804,Colon,0.3528,Liver,27.0335,0.0784,0.9404
